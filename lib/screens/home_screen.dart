@@ -199,15 +199,17 @@ class _Header extends ConsumerWidget {
               Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(
-                      text: 'Привет, ',
-                      style: TextStyle(
+                    TextSpan(
+                      text: connection.status == VpnConnectionStatus.connected
+                          ? 'Защищено · '
+                          : 'Готово к подключению · ',
+                      style: const TextStyle(
                         color: AppColors.textMid,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     TextSpan(
-                      text: 'BordViXTM',
+                      text: loc,
                       style: TextStyle(
                         color: accent,
                         fontWeight: FontWeight.w700,
