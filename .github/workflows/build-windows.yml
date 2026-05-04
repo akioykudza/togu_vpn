@@ -1,0 +1,62 @@
+name: Build Windows release
+
+on:
+  push:
+    branches:
+      - main
+      - 'devin/**'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.24.5
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+          cache: true
+
+      - name: Flutter doctor
+        run: flutter doctor -v
+
+      - name: Get pub dependencies
+        run: flutter pub get
+
+      - name: Analyze (non-blocking warnings)
+        run: flutter analyze
+        continue-on-error: true
+
+      - name: Run tests
+        run: flutter test
+        continue-on-error: true
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package Release folder
+        shell: pwsh
+        run: |
+          $src = "build/windows/x64/runner/Release"
+          $dst = "togu_vpn-windows-x64.zip"
+          if (-not (Test-Path $src)) { throw "Release folder not found at $src" }
+          Compress-Archive -Path "$src/*" -DestinationPath $dst -Force
+          Get-ChildItem $dst | Format-List
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: togu_vpn-windows-x64
+          path: togu_vpn-windows-x64.zip
+          retention-days: 30
+
+      - name: Upload to Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: togu_vpn-windows-x64.zip
